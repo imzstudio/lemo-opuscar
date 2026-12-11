@@ -87,6 +87,9 @@ The styles marked ✦ in the style list (`"needs": ["image-generation"]` in thei
 | `PLAYWRIGHT_CHROME` | a Chrome / headless-shell executable instead of Playwright's |
 | `LEMO_ANGLE` | WebGL backend (default `metal` on macOS; `default` passes none). A virtualised adapter (most cloud VMs and CI runners) creates the demo's context and then drops it, so WebGL styles draw nothing: `LEMO_ANGLE=swiftshader` asks for software rendering up front and renders them, slowly |
 | `RENDER_SLOTS` | optional; limits concurrent full renders across processes |
+| `LEMO_VIDEO_ENCODER` | `libx264` (default), `h264_nvenc`, or `auto`. `auto` falls back to CPU if a short encode at the output size fails. Explicit `h264_nvenc` stops on that error. |
+| `LEMO_NVENC_PRESET` | NVENC preset from `p1` to `p7` (default `p5`) for frame rendering and muxing |
+| `LEMO_X264_PRESET` | x264 preset override. Default is `medium` for frames and `slow` for muxing. |
 | `LEMO_FETCH=0` | `sampler.py` doesn't download missing sample libraries; it stops and names the `fetch.sh` commands |
 | `LEMO_COLOR=bt709` | `mux.sh` writes limited-range BT.709 instead of the default full-range output |
 | `WHISPER_MODEL` | Whisper model name or local folder for `asr_check.py` (same as `--model`; default `base.en` for English, `small` for Chinese, `base` otherwise) |
