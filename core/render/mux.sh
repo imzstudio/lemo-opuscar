@@ -32,6 +32,10 @@ case "${LEMO_COLOR:-}" in ''|bt709) ;; *) die "LEMO_COLOR must be bt709 or unset
 command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null || die "ffmpeg and ffprobe are needed (ffmpeg 7 or newer) and aren't on PATH"
 FFV=$(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version n\{0,1\}\([0-9][0-9]*\)\..*/\1/p')
 [ -z "$FFV" ] || [ "$FFV" -ge 7 ] || die "needs ffmpeg 7 or newer, found $(ffmpeg -version 2>/dev/null | sed -n '1s/^ffmpeg version \([^ ]*\).*/\1/p'): update ffmpeg (Ubuntu 24.04 ships 6.1; use a static build such as https://johnvansickle.com/ffmpeg/)"
+ENC="-c:v libx264 -preset slow -crf 19"
+if [ -n "${LEMO_VIDEO_ENCODER:-}${LEMO_X264_PRESET:-}${LEMO_NVENC_PRESET:-}" ]; then
+  ENC=$(node "$(dirname "$0")/encoder.mjs" "$V" "$FPS") || die "could not select a video encoder"
+fi
 
 # Check whether the audio length declared in the WAV header exceeds the file (for a WAV truncated on a sample boundary, ffmpeg itself reports no error). Reads the length byte by byte, independent of the machine's byte order
 wav_truncated() {   # returns 0 = the header declares more than the file holds; a placeholder length (0 or 0xFFFFFFFF) is treated as "length unknown", not truncated
@@ -116,10 +120,10 @@ B=${O##*/}; case "$B" in *.*) EXT=${B##*.} ;; *) EXT=mp4 ;; esac
 TMP="$O.$$.part.$EXT"
 trap 'rm -f "$TMP"' EXIT
 trap 'exit 130' INT; trap 'exit 143' TERM
-# shellcheck disable=SC2086  (CARGS must split on spaces into several arguments; empty by default)
+# shellcheck disable=SC2086  (ENC and CARGS contain space-separated, validated arguments)
 ffmpeg -y -loglevel error -i "$V" -i "$A" \
   -filter_complex "[0:v]$VF[v];[1:a]$LN$(lim $CEIL),aresample=48000$PAD[a]" \
-  -map "[v]" -map "[a]" -c:v libx264 -preset slow -crf 19 -r "$FPS" $CARGS -c:a aac -b:a 256k -movflags +faststart -shortest "$TMP" \
+  -map "[v]" -map "[a]" $ENC -r "$FPS" $CARGS -c:a aac -b:a 256k -movflags +faststart -shortest "$TMP" \
   || die "ffmpeg failed while writing '$O' (its message is above)"
 [ -s "$TMP" ] || die "no output was written to '$O'"
 mv -f "$TMP" "$O" || die "could not move the finished film to '$O'"
